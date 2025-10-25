@@ -25,6 +25,15 @@ class AgentBuilder:
                            host=host)
 
     @staticmethod
+    def get_vllm_agent(model: str, host: str, api_key: str | None) -> LLMAgent:
+        from open_codex.agents.vllm_agent import VLLMAgent
+        system_prompt = AgentBuilder.get_system_prompt()
+        return VLLMAgent(system_prompt=system_prompt,
+                         model_name=model,
+                         host=host,
+                         api_key=api_key)
+
+    @staticmethod
     def read_file(file_path: str) -> str:
         with open(file_path, 'r') as file:
             content = file.read()

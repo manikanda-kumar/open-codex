@@ -8,7 +8,7 @@
 
 ---
 
-**Open Codex** is a fully open-source command-line AI assistant inspired by OpenAI Codex, supporting local language models like `phi-4-mini` and **full integration with Ollama**.
+**Open Codex** is a fully open-source command-line AI assistant inspired by OpenAI Codex, supporting local language models like `phi-4-mini` and **full integration with Ollama and vLLM**.
 
 🧠 **Runs 100% locally** – no OpenAI API key required. Everything works offline.
 
@@ -17,18 +17,20 @@
 ## Supports
 
 * **One-shot mode**: `open-codex "list all folders"` -> returns shell command
-* **Ollama integration** for (e.g., LLaMA3, Mistral)
+* **Ollama integration** for local models (e.g., LLaMA3, Mistral)
+* **vLLM integration** for self-hosted models via OpenAI-compatible API
 * Native execution on **macOS, Linux, and Windows**
 
 ---
 ## ✨ Features
 
-- Natural Language → Shell Command (via local or Ollama-hosted LLMs)
+- Natural Language → Shell Command (via local, Ollama, or vLLM-hosted LLMs)
 - Local-only execution: no data sent to the cloud
 - Confirmation before running any command
 - Option to copy to clipboard / abort / execute
 - Colored terminal output for better readability
 - Ollama support: use advanced LLMs with `--ollama --model llama3`
+- vLLM support: connect to self-hosted vLLM servers with `--vllm --model <model-name>`
 
 ### 🔍 Example with Ollama:
 
@@ -43,6 +45,26 @@ Codex will:
 3. Prompt you to execute, copy, or abort
 
 > 🛠️ You must have [Ollama](https://ollama.com) installed and running locally to use this feature.
+
+### 🔍 Example with vLLM:
+
+```bash
+open-codex --vllm --model mistral "find duplicate files larger than 1GB"
+```
+
+With custom host and API key:
+
+```bash
+open-codex --vllm --vllm-host http://your-server:8000 --vllm-api-key your-key --model deepseek-coder "list all docker containers"
+```
+
+Codex will:
+
+1. Send your prompt to the vLLM server via OpenAI-compatible API
+2. Return a shell command suggestion
+3. Prompt you to execute, copy, or abort
+
+> 🛠️ You must have a [vLLM](https://docs.vllm.ai/) server running with the OpenAI-compatible API enabled. Default host is `http://localhost:8000`.
 
 ---
 
@@ -102,6 +124,12 @@ open-codex "untar file abc.tar"
 
 ```bash
 open-codex --ollama --model llama3 "delete all .DS_Store files recursively"
+```
+
+### ▶️ Using vLLM
+
+```bash
+open-codex --vllm --model mistral "compress all log files older than 30 days"
 ```
 
 ---

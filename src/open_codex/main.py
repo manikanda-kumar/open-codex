@@ -61,6 +61,9 @@ def get_agent(args: argparse.Namespace) -> LLMAgent:
     if args.ollama:
         print(f"{BLUE}Using Ollama with model: {model}{RESET}")
         return AgentBuilder.get_ollama_agent(model=model, host=args.ollama_host)        
+    elif getattr(args, "vllm", False):
+        print(f"{BLUE}Using vLLM backend with model: {model}{RESET}")
+        return AgentBuilder.get_vllm_agent(model=model, host=args.vllm_host, api_key=args.vllm_api_key)
     else:
         print(f"{BLUE}Using model: phi-4-mini-instruct{RESET}")
         return AgentBuilder.get_phi_agent()
@@ -68,8 +71,8 @@ def get_agent(args: argparse.Namespace) -> LLMAgent:
 def run_one_shot(agent: LLMAgent, user_prompt: str) -> str:   
     try:
         return agent.one_shot_mode(user_prompt)
-    except ConnectionError:
-        print(f"{RED}Could not connect to Model.{RESET}", file=sys.stderr)
+    except ConnectionError as e:
+        print(f"{RED}{e}{RESET}", file=sys.stderr)
         sys.exit(1)
     except Exception as e:
         print(f"{RED}Unexpected error: {e}{RESET}", file=sys.stderr)
@@ -81,7 +84,8 @@ def get_help_message():
     {BLUE}Usage examples:{RESET}
     {GREEN}open-codex list all files in current directory
     {GREEN}open-codex --ollama find all python files modified in the last week
-    {GREEN}open-codex --ollama --model llama3 "create a tarball of the src directory
+    {GREEN}open-codex --ollama --model llama3 "create a tarball of the src directory"
+    {GREEN}open-codex --vllm --model mistral "find duplicate files larger than 1GB"
     """
 
 def parse_args() -> argparse.Namespace:
@@ -94,11 +98,21 @@ def parse_args() -> argparse.Namespace:
                         help="Natural language prompt")
     parser.add_argument("--model", type=str, 
                         help="Model name to use (default: phi4-mini)", default="phi4-mini:latest")
-    parser.add_argument("--ollama", action="store_true", 
-                        help="Use Ollama for LLM inference, use --model to specify the model")
+
+    backend_group = parser.add_mutually_exclusive_group()
+    backend_group.add_argument("--ollama", action="store_true", 
+                               help="Use Ollama for LLM inference, use --model to specify the model")
+    backend_group.add_argument("--vllm", action="store_true", 
+                               help="Use a vLLM-hosted model via the OpenAI-compatible API")
+
     parser.add_argument("--ollama-host", type=str, default="http://localhost:11434", 
                         help="Configure the host for the Ollama API. " \
                         "If left empty, the default http://localhost:11434 is used.")
+    parser.add_argument("--vllm-host", type=str, default="http://localhost:8000", 
+                        help="Configure the base URL for the vLLM OpenAI-compatible server. " \
+                        "If left empty, the default http://localhost:8000 is used.")
+    parser.add_argument("--vllm-api-key", type=str, default=None, 
+                        help="Optional API key for authenticated vLLM instances")
 
     return parser.parse_args()
 
